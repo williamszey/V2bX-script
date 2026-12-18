@@ -499,8 +499,6 @@ resolver:
 acl:
   inline:
     - direct(geosite:google)
-    - reject(geosite:cn)
-    - reject(geoip:cn)
 masquerade:
   type: 404
 EOF

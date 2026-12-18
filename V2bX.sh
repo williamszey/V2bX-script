@@ -95,8 +95,16 @@ before_show_menu() {
     show_menu
 }
 
+run_malio_installer() (
+    local script
+    script=$(mktemp) || exit 1
+    trap 'rm -f -- "$script"' EXIT
+    curl -fsSL --retry 2 https://raw.githubusercontent.com/williamszey/V2BX-malio/main/install.sh -o "$script" || exit 1
+    bash "$script" "$@"
+)
+
 install() {
-    bash <(curl -Ls https://raw.githubusercontent.com/wyx2685/V2bX-script/master/install.sh)
+    run_malio_installer
     if [[ $? == 0 ]]; then
         if [[ $# == 0 ]]; then
             start
@@ -112,7 +120,7 @@ update() {
     else
         version=$2
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/wyx2685/V2bX-script/master/install.sh) $version
+    run_malio_installer ${version:+"$version"}
     if [[ $? == 0 ]]; then
         echo -e "${green}更新完成，已自动重启 V2bX，请使用 V2bX log 查看运行日志${plain}"
         exit
@@ -300,8 +308,11 @@ install_bbr() {
 }
 
 update_shell() {
-    wget -O /usr/bin/V2bX -N --no-check-certificate https://raw.githubusercontent.com/wyx2685/V2bX-script/master/V2bX.sh
-    if [[ $? != 0 ]]; then
+    local script
+    script=$(mktemp /usr/bin/.V2bX.XXXXXX) || return 1
+    if ! curl -fsSL --retry 2 https://raw.githubusercontent.com/williamszey/V2bX-script/master/V2bX.sh -o "$script" ||
+       ! bash -n "$script" || ! chmod 755 "$script" || ! mv -f "$script" /usr/bin/V2bX; then
+        rm -f -- "$script"
         echo ""
         echo -e "${red}下载脚本失败，请检查本机能否连接 Github${plain}"
         before_show_menu
@@ -911,8 +922,6 @@ resolver:
 acl:
   inline:
     - direct(geosite:google)
-    - reject(geosite:cn)
-    - reject(geoip:cn)
 masquerade:
   type: 404
 EOF
